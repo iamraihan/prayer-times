@@ -8,7 +8,8 @@
 A cross-platform (Windows, macOS, Ubuntu/Linux) prayer-times app built with
 Tauri 2, using the [Aladhan API](https://aladhan.com/prayer-times-api) for
 prayer times and the [Open-Meteo geocoding API](https://open-meteo.com/en/docs/geocoding-api)
-for city search.
+for city search. A masjid or organization can also publish its own jamaat
+times for the app to follow.
 
 **Website:** [raihanali.com/prayer-times](https://raihanali.com/prayer-times) —
 feature overview and downloads for Windows, macOS & Linux.
@@ -21,6 +22,8 @@ feature overview and downloads for Windows, macOS & Linux.
 - **First-run wizard** — pick a country, then search and pick your city (times
   are calculated for its exact coordinates), calculation method and Asr
   school; a live preview is fetched before anything is saved.
+- **Follow your masjid or organization** — paste the API link it shares and
+  the prayers it lists use its jamaat times; see below.
 - **Offline-friendly** — each month's timetable is cached on disk
   (one API call per month in the happy path).
 - **In-app auto-updates** — the app checks for updates on launch and from
@@ -101,6 +104,27 @@ From the popup, the in-app banner, or the tray menu you can:
 A prayer window closes at: Fajr → sunrise, Dhuhr → Asr, Asr → Maghrib,
 Maghrib → Isha, Isha → midnight.
 
+## Follow a masjid or organization
+
+A masjid or any other organization can publish its jamaat times as a small
+JSON file at an `https://` link. In **Settings → Masjid / Organization**, paste
+that link (and the access key, if they gave you one), press **Check link** to
+see its times, then **Follow**. No account is needed.
+
+- The prayers the organization lists use its time for the Get ready and
+  Prayer time alarms, and you can't change them while you follow it. The
+  others keep your own "when you pray" setting.
+- Each prayer's time window and the "Don't miss it" alarm still come from the
+  calculated timetable.
+- The app checks for new times when you follow or save, then every day at
+  1:00 PM (or at the next start if it was closed then). **Refresh now** checks
+  at once. If the link can't be reached, the last times it got keep working.
+- **Leave** brings your own settings back.
+
+Publishing times for your masjid or organization: see
+[docs/organization-feed.md](docs/organization-feed.md), with ready-made
+examples in [docs/examples/](docs/examples/).
+
 ## History and backup
 
 The **History** tab shows a month of Prayer Days: one mark per prayer (filled = done, hollow ring = missed, dash = no
@@ -117,7 +141,8 @@ prayer was done, and this month's totals. Click a day to fix it.
 - **Settings → General → Backup**: *Export…* writes your history and settings
   to one JSON file; *Import…* on another computer merges the history (nothing
   is deleted; done beats missed) and can also apply the settings. The custom
-  alarm tone file isn't included. The same buttons sit at the bottom of the
+  alarm tone file and the followed masjid or organization (with its access key)
+  aren't included. The same buttons sit at the bottom of the
   History tab; importing there brings in history only and never changes
   settings.
 
@@ -233,7 +258,8 @@ Notes:
   `%APPDATA%\com.prayertimes.app` / `~/.config/com.prayertimes.app`):
   `settings.json`, `runtime.json` (fired alarms / done marks for today),
   `history.db` (prayer history), `app.db` (which Tour tips you've seen) and
-  `cache/` (one timetable file per month + method).
+  `cache/` (one timetable file per month + method, and `organization.json`,
+  the last times from a followed masjid or organization).
 - **Windows dev notifications**: `pnpm tauri dev` may show plain toast
   notifications; installed builds use the proper app identity.
 - **Tray icon**: replace the placeholder icons in `src-tauri/icons/` with
