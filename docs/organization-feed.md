@@ -60,13 +60,34 @@ The file must be under 1 MB (a real one is a few hundred bytes). The link must n
 
 ## Access key (optional)
 
-If you set an access key, give it to your members along with the link. The app sends it with every request as:
+Most masjids and organizations don't need one: jamaat times are usually public, and a plain JSON file works without a key.
+
+If you give your members an access key along with the link, the app sends it with every request as:
 
 ```
 Authorization: Bearer <key>
 ```
 
-Your server can then turn away requests without the key, count use, and replace the key when you want to. Answer `401` or `403` to a wrong key, and members will see "The feed rejected the access key."
+**Only a server that checks this header can use the key.** A static file (GitHub, a Gist, GitHub Pages, a file uploaded to your website) is sent to anyone who asks, so a key does nothing there. Leave the access key empty in that case.
+
+To use a key, serve the JSON from something that runs code: your own API or dashboard backend, or a free serverless function. Check the header, return the JSON when the key matches, and answer `401` or `403` when it doesn't. Members then see "The feed rejected the access key." For example, a [Cloudflare Worker](https://developers.cloudflare.com/workers/) with the key stored as a secret named `ACCESS_KEY`:
+
+```js
+export default {
+  async fetch(request, env) {
+    if (request.headers.get("Authorization") !== `Bearer ${env.ACCESS_KEY}`) {
+      return new Response("Unauthorized", { status: 401 });
+    }
+    return Response.json({
+      name: "Baitul Aman Masjid",
+      timezone: "Asia/Dhaka",
+      prayers: { fajr: "05:30", dhuhr: "13:15", asr: "16:30" },
+    });
+  },
+};
+```
+
+The same check takes a few lines in PHP, Node, Laravel or any other backend. With a key, your server can turn away other requests, count use, and replace the key when you want to.
 
 An access key doesn't keep your times secret: every member has the same key, and it is saved on their computer. Use it to limit use, not to protect private information.
 
