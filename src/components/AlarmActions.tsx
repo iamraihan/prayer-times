@@ -26,14 +26,10 @@ export function AlarmActions({
   done,
   kind,
   beforeStart,
-  focusPrimary = false,
 }: {
   done: boolean;
   kind: AlarmKind;
   beforeStart: boolean;
-  /** Popup only: focus the leading action (the in-app banner must not
-   * steal focus from whatever the user is doing in the main window). */
-  focusPrimary?: boolean | undefined;
 }) {
   const [minutes, setMinutes] = useState(20);
   const [customOpen, setCustomOpen] = useState(false);
@@ -53,14 +49,13 @@ export function AlarmActions({
     }
   }
 
-  // The leading action takes focus so the popup can be answered from the
-  // keyboard: Enter does it, Esc (handled by the popup window) dismisses.
+  // No action takes focus on its own: an alarm can appear while the user is
+  // typing elsewhere, and their next Space or Enter must not answer it.
   const gotIt = (
     <Button
       variant="primary"
       size="lg"
       className="flex-1"
-      autoFocus={focusPrimary}
       disabled={busy}
       onClick={() => void run(alarmDismiss, "Couldn't stop the alarm. Try again.")}
     >
@@ -73,7 +68,6 @@ export function AlarmActions({
       variant={primary ? "primary" : "ghost"}
       size="lg"
       className={cn(primary && "flex-1")}
-      autoFocus={focusPrimary && primary && !done}
       disabled={busy || done}
       onClick={() => void run(alarmDone, "Couldn't mark it as done. Try again.")}
     >
