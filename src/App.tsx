@@ -123,7 +123,11 @@ function MainLayout() {
 
       <UpdateBanner />
 
-      <main className="flex-1 overflow-y-auto px-5 pt-7 pb-5">
+      {/* `relative` makes main the containing block of absolutely positioned
+          descendants (Tailwind's `sr-only`), so its overflow clips them. Without
+          it they escape to the document, which then scrolls too and leaves an
+          empty gap under the app when the window is short. */}
+      <main className="relative flex-1 overflow-y-auto px-5 pt-7 pb-5">
         <div className="mx-auto max-w-2xl">
           {/* Settings stays mounted so an unsaved draft survives tab switches. */}
           {tab === "today" && <TodayPage />}
