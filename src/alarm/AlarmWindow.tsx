@@ -27,7 +27,8 @@ export function AlarmWindow() {
     void init();
   }, [init]);
 
-  // Esc dismisses the popup's alarm (later reminders still fire).
+  // Esc dismisses the popup's alarm (later reminders still fire). It only
+  // works once the user has clicked into the popup: it never takes focus itself.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && useAppStore.getState().state?.activeAlarm) {
@@ -72,7 +73,6 @@ export function AlarmWindow() {
         <AlarmActions
           done={done}
           kind={alarm.kind}
-          focusPrimary
           beforeStart={alarmBeforeStart(state, alarm, now)}
         />
       </div>
