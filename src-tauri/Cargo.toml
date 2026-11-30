@@ -1,6 +1,6 @@
 [package]
 name = "prayer-times"
-version = "0.6.1"
+version = "0.6.2"
 description = "Prayer times with tray status, alarms and reminders"
 authors = ["Raihan Ali"]
 license = "MIT"
