@@ -19,6 +19,8 @@ jobs:
   # restricted by the "release tags" ruleset (.github/rulesets/release-tags.json).
   verify:
     runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.notes.outputs.notes }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,6 +47,27 @@ jobs:
               exit 1
             fi
           done
+
+      # The "## X.Y.Z" section of CHANGELOG.md becomes the release
+      # description and the update notes shown in the app (latest.json).
+      - name: Release notes from CHANGELOG.md
+        id: notes
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          notes=$(awk -v v="$tag" '
+            /^## / { if (found) exit; if ($2 == v) { found = 1; next } }
+            found
+          ' CHANGELOG.md | sed -e '/./,$!d' | sed -e ':a' -e '/^\n*$/{$d;N;ba' -e '}')
+          if [ -z "$notes" ]; then
+            echo "::error::CHANGELOG.md has no \"## $tag\" section (or it is empty). Add the release notes, then re-tag."
+            exit 1
+          fi
+          printf '%s\n' "$notes"
+          {
+            echo "notes<<CHANGELOG_EOF"
+            printf '%s\n' "$notes"
+            echo "CHANGELOG_EOF"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     needs: verify
@@ -98,6 +121,7 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: "Prayer Times v__VERSION__"
+          releaseBody: ${{ needs.verify.outputs.notes }}
           releaseDraft: false
           prerelease: false
           includeUpdaterJson: true
