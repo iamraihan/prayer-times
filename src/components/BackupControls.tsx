@@ -88,7 +88,8 @@ export function BackupControls({
   return (
     <>
       <SettingRow
-        label="Backup"
+        // On the History tab the Section is already titled "Backup".
+        label={historyOnly ? "History file" : "Backup"}
         hint={
           historyOnly
             ? "Save your prayer history to a file, or bring it in from another computer"

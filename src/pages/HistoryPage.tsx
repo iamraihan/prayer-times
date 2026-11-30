@@ -260,10 +260,13 @@ function DayCell({
       className={cn(
         "flex h-14 flex-col items-center justify-center gap-1.5 rounded-lg border text-[13px] transition-colors",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400",
+        // One border colour per state: two border utilities on one element
+        // resolve by stylesheet order, not class order.
         selected
           ? "border-emerald-500/60 bg-emerald-500/10"
-          : "border-slate-800/80 bg-slate-900/50 hover:border-slate-600",
-        isToday && !selected && "border-slate-500",
+          : isToday
+            ? "border-slate-500 bg-slate-900/50 hover:border-slate-400"
+            : "border-slate-800/80 bg-slate-900/50 hover:border-slate-600",
         !day.editable && "cursor-default opacity-40 hover:border-slate-800/80",
       )}
     >

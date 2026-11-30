@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CalendarDays, CirclePlay, Clock, Loader2, RefreshCw, Settings } from "lucide-react";
 import logo from "./assets/logo.png";
 import { TodayPage } from "./pages/TodayPage";
@@ -12,6 +12,7 @@ import { cn } from "./lib/cn";
 import { useTour } from "./lib/useTour";
 import { useGuide } from "./lib/useGuide";
 import { Toast, type ToastData } from "./components/ui/Toast";
+import { Button } from "./components/ui/Button";
 
 type Tab = "today" | "history" | "settings";
 
@@ -36,12 +37,9 @@ export default function App() {
       <div className="flex h-full items-center justify-center p-6">
         <div className="max-w-sm space-y-4 text-center">
           <p className="text-sm text-red-300">Couldn't start: {initError}</p>
-          <button
-            onClick={retry}
-            className="mx-auto flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm text-slate-200 hover:bg-slate-800"
-          >
-            <RefreshCw className="h-4 w-4" /> Retry
-          </button>
+          <Button onClick={retry}>
+            <RefreshCw className="h-4 w-4" aria-hidden /> Retry
+          </Button>
         </div>
       </div>
     );
@@ -69,6 +67,34 @@ function Splash() {
 function MainLayout() {
   const [tab, setTab] = useState<Tab>("today");
   useTour(tab);
+  // The tabs share one scrolling <main>, so each tab's scroll offset is kept
+  // here; otherwise Settings opens halfway down after scrolling History.
+  const mainRef = useRef<HTMLElement>(null);
+  const scrollByTab = useRef<Partial<Record<Tab, number>>>({});
+  const switchTab = (next: Tab) => {
+    if (next === tab) return;
+    scrollByTab.current[tab] = mainRef.current?.scrollTop ?? 0;
+    setTab(next);
+  };
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    const content = main?.firstElementChild;
+    if (!main || !content) return;
+    const top = scrollByTab.current[tab] ?? 0;
+    main.scrollTop = top;
+    if (main.scrollTop >= top) return;
+    // History loads its month after mounting: keep restoring as it grows.
+    const observer = new ResizeObserver(() => {
+      main.scrollTop = top;
+      if (main.scrollTop >= top) observer.disconnect();
+    });
+    observer.observe(content);
+    const stop = setTimeout(() => observer.disconnect(), 1000);
+    return () => {
+      observer.disconnect();
+      clearTimeout(stop);
+    };
+  }, [tab]);
   const location = useAppStore((s) => s.state?.settings.location ?? null);
   const guide = useGuide();
   // Stable identity: Toast restarts its dismiss timer when the object changes.
@@ -108,13 +134,13 @@ function MainLayout() {
             Guide
           </button>
           <nav aria-label="Main" className="flex items-center gap-0.5 rounded-lg bg-slate-900 p-0.5 ring-1 ring-slate-800">
-            <TabButton active={tab === "today"} onClick={() => setTab("today")}>
+            <TabButton active={tab === "today"} onClick={() => switchTab("today")}>
               <Clock className="h-3.5 w-3.5" aria-hidden /> Today
             </TabButton>
-            <TabButton active={tab === "history"} onClick={() => setTab("history")}>
+            <TabButton active={tab === "history"} onClick={() => switchTab("history")}>
               <CalendarDays className="h-3.5 w-3.5" aria-hidden /> History
             </TabButton>
-            <TabButton active={tab === "settings"} onClick={() => setTab("settings")}>
+            <TabButton active={tab === "settings"} onClick={() => switchTab("settings")}>
               <Settings className="h-3.5 w-3.5" aria-hidden /> Settings
             </TabButton>
           </nav>
@@ -127,7 +153,7 @@ function MainLayout() {
           descendants (Tailwind's `sr-only`), so its overflow clips them. Without
           it they escape to the document, which then scrolls too and leaves an
           empty gap under the app when the window is short. */}
-      <main className="relative flex-1 overflow-y-auto px-5 pt-7 pb-5">
+      <main ref={mainRef} className="relative flex-1 overflow-y-auto px-5 pt-7 pb-5">
         <div className="mx-auto max-w-2xl">
           {/* Settings stays mounted so an unsaved draft survives tab switches. */}
           {tab === "today" && <TodayPage />}
