@@ -217,12 +217,11 @@ export function SetupWizard({ onFinished, onCancel }: SetupWizardProps) {
               <Button variant="ghost" onClick={onCancel}>
                 Cancel
               </Button>
+            ) : step === 0 ? (
+              // Nothing to go back to: no dead Back button (as in the Tours).
+              <span aria-hidden />
             ) : (
-              <Button
-                variant="ghost"
-                onClick={() => setStep((s) => Math.max(0, s - 1))}
-                disabled={step === 0}
-              >
+              <Button variant="ghost" onClick={() => setStep((s) => s - 1)}>
                 <ArrowLeft className="h-4 w-4" aria-hidden /> Back
               </Button>
             )}
